@@ -1,0 +1,39 @@
+# 開発用 Dockerfile
+FROM ruby:3.2.2
+
+# 作業ディレクトリ
+WORKDIR /myapp
+
+# 開発に必要なパッケージ
+RUN apt-get update -qq && \
+    apt-get install -y \
+      nodejs \
+      yarn \
+      default-mysql-client \
+      vim \
+      git \
+      build-essential \
+      default-libmysqlclient-dev \
+      pkg-config \
+      libjemalloc2 \
+      libvips && \
+    rm -rf /var/lib/apt/lists/*
+
+# Gemfile を先にコピーして bundle install
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+
+# アプリケーションコードをコピー
+COPY . .
+
+# Rails generator が書き込めるよう権限設定
+RUN mkdir -p tmp/pids tmp/cache log storage app/models app/controllers app/views && \
+    chmod -R 777 tmp log storage app
+
+# entrypoint をボリュームマウント外に置く
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+# デフォルトコマンドは bash
+CMD ["bash"]
